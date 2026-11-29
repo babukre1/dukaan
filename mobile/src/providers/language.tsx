@@ -1,0 +1,75 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import * as SecureStore from 'expo-secure-store'
+import { Alert as NativeAlert, TextInput as NativeTextInput, Text as NativeText, type TextProps, type TextInputProps } from 'react-native'
+
+type Language = 'en' | 'so'
+const words: Record<string, string> = {
+  'Manage debts': 'Maamul deymaha', 'Select a customer to record debt or receive a payment.': 'Dooro macmiil si aad deyn u diiwaangeliso ama lacag-bixin u qabato.',
+  'Record debt': 'Diiwaangeli deyn', 'Saving...': 'Waa la kaydinayaa...', 'No customers found.': 'Macaamiil lama helin.', Previous: 'Hore', Next: 'Xiga',
+  'Actual counted quantity': 'Tirada la tiriyey', 'Current stock': 'Kaydka hadda', 'Quantity to add': 'Tirada lagu darayo', 'Reason': 'Sababta', 'Reason (optional)': 'Sababta (ikhtiyaari)',
+  'Address (optional)': 'Cinwaanka (ikhtiyaari)', 'Phone number (optional)': 'Telefoonka (ikhtiyaari)', 'Description (optional)': 'Sharaxaad (ikhtiyaari)', 'Note (optional)': 'Faallo (ikhtiyaari)',
+  'Existing debt (optional)': 'Deyntii hore (ikhtiyaari)', 'Purchase cost (optional)': 'Qiimaha iibsiga (ikhtiyaari)', 'Unit cost (optional)': 'Qiimaha halkii halbeeg (ikhtiyaari)',
+  'Reference (optional)': 'Tixraac (ikhtiyaari)', 'Payment amount': 'Lacagta la bixinayo', 'Search by name or phone': 'Ku raadi magaca ama telefoonka',
+  'Initial unpaid': 'Deynta bilowga', 'Paid at sale': 'La bixiyey markii la iibiyey', 'Total paid': 'Wadarta la bixiyey', 'Reduce customer debt': 'Ka jar deynta macmiilka',
+  'Return products': 'Celi alaabta', 'Void sale': 'Burin iibka', 'Sale': 'Iib', 'Save sale': 'Kaydi iibka', 'Confirm sale': 'Xaqiiji iibka',
+  'Thank you!': 'Mahadsanid!', 'Walk-in': 'Macmiil aan diiwaangashanayn', Date: 'Taariikh', Until: 'Ilaa',
+  'Add at least one product.': 'Ku dar ugu yaraan hal alaab.', 'Every quantity must be greater than zero.': 'Tirada alaab kasta waa inay eber ka badan tahay.',
+  'Select a customer for credit or partial payment.': 'Dooro macmiil marka iibku deyn yahay ama qayb la bixiyo.',
+  'Discount must be between zero and the subtotal.': 'Qiimo-dhimistu waa inay u dhexaysaa eber iyo wadarta hore.',
+  'A partial payment must be greater than zero and less than the total.': 'Lacagta qayb ahaan la bixinayo waa inay eber ka badan tahay, wadartana ka yar tahay.',
+  'Enter at least one return quantity.': 'Geli tirada ugu yaraan hal alaab oo la celinayo.',
+  'Debt reduction cannot exceed the estimated return value.': 'Deynta laga jarayo kama badnaan karto qiimaha alaabta la celinayo.',
+  'Full name is required': 'Magaca oo dhan waa loo baahan yahay', 'Password must be at least 8 characters and include a letter and a number': 'Furaha sirta waa inuu leeyahay ugu yaraan 8 xaraf, kuna jiraan xaraf iyo lambar',
+  'Login failed': 'Soo geliddu way fashilantay', 'An unexpected error occurred': 'Cilad aan la filayn ayaa dhacday', 'Unable to save sale': 'Iibka lama kaydin karin',
+  'Session is no longer valid': 'Fadhigaagu wuu dhammaaday', 'Session is invalid or expired': 'Fadhigaagu waa khaldan yahay ama wuu dhacay',
+  'Language': 'Luqadda', 'Go back': 'Dib u noqo', Notifications: 'Ogeysiisyada', 'Shop owner': 'Mulkiilaha dukaanka',
+  Home: 'Hoyga', Customers: 'Macaamiisha', Sales: 'Iibka', Stock: 'Kaydka', More: 'Dheeraad', Settings: 'Dejinta',
+  'Business overview': 'Guudmarka ganacsiga', "Today's sales": 'Iibka maanta', 'Sales value': 'Qiimaha iibka', 'Number of sales': 'Tirada iibka',
+  'Sales payments': 'Lacagaha iibka', 'Credit sales': 'Iibka deynta', 'Customer debt': 'Deynta macaamiisha', 'Outstanding debt': 'Deynta harsan',
+  'Customers with debt': 'Macaamiisha deynta leh', 'Debt repayments today': 'Deyn-bixinta maanta', Inventory: 'Alaabta kaydka', Products: 'Alaabta',
+  'Low stock': 'Kayd yar', 'Out of stock': 'Kaydku wuu dhammaaday', 'Phone number': 'Lambarka telefoonka', Password: 'Furaha sirta',
+  'Log in': 'Soo gal', 'Log out': 'Ka bax', 'Small shop management for shop owners': 'Maamulka dukaamada yaryar',
+  'Change password': 'Beddel furaha sirta', 'Current password': 'Furaha hadda', 'New password': 'Furaha cusub', 'Confirm password': 'Xaqiiji furaha',
+  'Shop profile': 'Xogta dukaanka', 'Owner profile': 'Xogta mulkiilaha', 'Subscription status': 'Xaaladda rukumashada', 'Not assigned': 'Lama qoondeyn',
+  'New sale': 'Iib cusub', 'Create sale': 'Diiwaangeli iib', 'Search sale number': 'Raadi lambarka iibka', All: 'Dhammaan', Paid: 'La bixiyey', Credit: 'Deyn', Partial: 'Qayb la bixiyey',
+  Cart: 'Dambiisha', Payment: 'Lacag-bixin', Customer: 'Macmiil', Discount: 'Qiimo-dhimis', Subtotal: 'Wadarta hore', Total: 'Wadarta', Unpaid: 'Aan la bixin',
+  'Amount paid': 'Lacagta la bixiyey', 'Notes (optional)': 'Faallo (ikhtiyaari)', 'Search products': 'Raadi alaab', 'Review and save sale': 'Hubi oo kaydi iibka',
+  'Add customer': 'Ku dar macmiil', 'Full name': 'Magaca oo dhan', Address: 'Cinwaanka', Notes: 'Faallo', 'Save customer': 'Kaydi macmiilka',
+  'Add debt': 'Ku dar deyn', 'Receive payment': 'Qabo lacag-bixin', Amount: 'Lacagta', Description: 'Sharaxaad', 'Save': 'Kaydi', Cancel: 'Jooji',
+  'Add product': 'Ku dar alaab', 'Product name': 'Magaca alaabta', 'Selling price': 'Qiimaha iibka', 'Cost price': 'Qiimaha iibsiga', Unit: 'Halbeeg',
+  'Minimum stock': 'Kaydka ugu yar', 'Opening stock': 'Kaydka bilowga', 'Receive stock': 'Ku dar kayd', 'Adjust stock': 'Sax kaydka', Quantity: 'Tirada',
+  'Stock history': 'Taariikhda kaydka', 'Sale details': 'Faahfaahinta iibka', Receipt: 'Rasiid', 'Share receipt': 'Wadaag rasiidka', 'Return sale': 'Celi iibka',
+  'Search customers': 'Raadi macaamiil', 'Search product': 'Raadi alaab', 'Transaction history': 'Taariikhda dhaqdhaqaaqa', 'Outstanding balance': 'Deynta harsan',
+  CASH: 'Caddaan', 'MOBILE MONEY': 'Lacagta moobilka', OTHER: 'Kale', PAID: 'La bixiyey', UNPAID: 'Aan la bixin', PARTIALLY_PAID: 'Qayb la bixiyey',
+}
+const Context = createContext({ language: 'en' as Language, setLanguage: (_value: Language) => {}, t: (value: string) => value })
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, update] = useState<Language>('en')
+  useEffect(() => { SecureStore.getItemAsync('dukaan-language').then(value => { if (value === 'so' || value === 'en') update(value) }).catch(console.error) }, [])
+  const setLanguage = (value: Language) => { update(value); void SecureStore.setItemAsync('dukaan-language', value).catch(console.error) }
+  const t = (value: string): string => {
+    if (language !== 'so') return value
+    if (words[value]) return words[value]
+    const trimmed = value.trim()
+    if (words[trimmed]) return value.replace(trimmed, words[trimmed])
+    for (const label of ['Receipt', 'Customer', 'Payment', 'Date', 'Subtotal', 'Discount', 'Total', 'Paid', 'Unpaid']) {
+      if (value.startsWith(`${label}: `)) return `${words[label] ?? label}: ${value.slice(label.length + 2)}`
+    }
+    return value
+  }
+  return <Context.Provider value={{ language, setLanguage, t }}>{children}</Context.Provider>
+}
+export const useLanguage = () => useContext(Context)
+export function Text({ children, ...props }: TextProps) {
+  const { t } = useLanguage()
+  const translate = (value: ReactNode): ReactNode => typeof value === 'string' ? t(value) : Array.isArray(value) ? value.map(translate) : value
+  return <NativeText {...props}>{translate(children)}</NativeText>
+}
+export function TextInput(props: TextInputProps) {
+  const { t } = useLanguage()
+  return <NativeTextInput {...props} placeholder={props.placeholder ? t(props.placeholder) : undefined} accessibilityLabel={props.accessibilityLabel ? t(props.accessibilityLabel) : undefined}/>
+}
+export function useTranslatedAlert() {
+  const { t } = useLanguage()
+  return { alert: (title: string, message?: string, buttons?: Parameters<typeof NativeAlert.alert>[2]) => NativeAlert.alert(t(title), message ? t(message) : undefined, buttons?.map(button => ({ ...button, text: button.text ? t(button.text) : undefined }))) }
+}
