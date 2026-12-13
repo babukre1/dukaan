@@ -2,16 +2,22 @@
 @import 'uniwind';
 
 @theme {
-  --color-brand: #08752D;
-  --color-brand-dark: #075C26;
-  --color-brand-soft: #E8F6E1;
-  --color-brand-lime: #DFF3D2;
-  --color-canvas: #F5F7F5;
+  --color-brand: #0B7A3B;
+  --color-brand-dark: #065C2B;
+  --color-brand-deep: #053D1E;
+  --color-brand-soft: #E7F5EC;
+  --color-brand-lime: #D9F2CB;
+  --color-accent: #B9F27C;
+  --color-canvas: #F2F5F3;
+  --color-track: #E4E9E6;
   --color-surface: #FFFFFF;
-  --color-ink: #172119;
-  --color-muted: #6E786F;
-  --color-line: #E6EAE6;
-  --color-danger: #D22E40;
-  --color-amber: #AF7200;
-  --color-amber-soft: #FFF3D2;
+  --color-ink: #0F1A14;
+  --color-ink-soft: #3D4A42;
+  --color-muted: #66726A;
+  --color-line: #E3E8E5;
+  --color-divider: #EEF1EF;
+  --color-danger: #C8283A;
+  --color-danger-soft: #FDECEE;
+  --color-amber: #9A5B00;
+  --color-amber-soft: #FFF4DB;
 }

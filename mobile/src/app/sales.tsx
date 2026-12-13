@@ -1,12 +1,43 @@
-import { TextInput } from '@/providers/language'
+import { router, useFocusEffect } from 'expo-router'
+import { ReceiptText } from 'lucide-react-native'
+import { useCallback, useState } from 'react'
+import { View } from 'react-native'
+import { Badge, EmptyState, IconTile, ListGroup, ListRow, Loading, Notice, PrimaryButton, Screen, SearchBar, Segmented } from '@/components/ui'
+import { money } from '@/constants/design'
+import { mobileApi, type Sale } from '@/lib/api'
 import { Text } from '@/providers/language'
-import { router,useFocusEffect } from 'expo-router'
-import { ChevronRight,Plus,Search,ShoppingCart } from 'lucide-react-native'
-import { useCallback,useState } from 'react'
-import { ActivityIndicator,Pressable,View } from 'react-native'
-import { Badge,Screen } from '@/components/ui'
-import { colors,money } from '@/constants/design'
-import { mobileApi,type Sale } from '@/lib/api'
 
-const labels={PAID:'Paid',UNPAID:'Credit',PARTIALLY_PAID:'Partial'} as const
-export default function Sales(){const[items,setItems]=useState<Sale[]>([]);const[search,setSearch]=useState('');const[filter,setFilter]=useState<'ALL'|'PAID'|'UNPAID'|'PARTIALLY_PAID'>('ALL');const[loading,setLoading]=useState(true);const[error,setError]=useState('');const load=useCallback(()=>{setLoading(true);mobileApi.sales(`?limit=50&paymentStatus=${filter}&search=${encodeURIComponent(search)}`).then(x=>{setItems(x.items);setError('')}).catch(e=>setError(e.message)).finally(()=>setLoading(false))},[filter,search]);useFocusEffect(useCallback(()=>{const timer=setTimeout(load,200);return()=>clearTimeout(timer)},[load]));return <Screen title="Sales" action={<Pressable onPress={()=>router.push('/create-sale')} className="h-[34px] flex-row items-center gap-1 rounded-[9px] bg-brand px-3"><Plus size={16} color="#FFF"/><Text className="text-[11px] font-bold text-white">New sale</Text></Pressable>}><View className="h-[42px] flex-row items-center gap-2 rounded-[10px] bg-[#F3F5F3] px-2.5"><Search size={17} color={colors.muted}/><TextInput value={search} onChangeText={setSearch} placeholder="Search sale number" placeholderTextColor="#89918B" className="flex-1 text-[11px] text-ink"/></View><View className="my-3 flex-row gap-1.5">{(['ALL','PAID','UNPAID','PARTIALLY_PAID'] as const).map(value=><Pressable key={value} onPress={()=>setFilter(value)} className={`flex-1 items-center rounded-[9px] py-2 ${filter===value?'bg-brand-lime':'bg-[#F3F4F3]'}`}><Text className={`text-[8px] font-bold ${filter===value?'text-brand':'text-muted'}`}>{value==='ALL'?'All':labels[value]}</Text></Pressable>)}</View>{loading?<ActivityIndicator color={colors.green}/>:error?<Text className="rounded-lg bg-[#FBE3E5] p-3 text-danger">{error}</Text>:items.length===0?<Text className="py-12 text-center text-muted">No sales found.</Text>:items.map(s=><Pressable key={s.id} onPress={()=>router.push({pathname:'/sale/[id]',params:{id:s.id}})} className="min-h-[70px] flex-row items-center gap-2.5 border-b border-line"><View className="h-[38px] w-[38px] items-center justify-center rounded-[9px] bg-[#F0F5F0]"><ShoppingCart size={18} color={colors.green}/></View><View className="flex-1"><Text className="text-xs font-bold text-ink">{s.saleNumber}</Text><Text className="mt-1 text-[9px] text-muted">{new Date(s.createdAt).toLocaleString()} · {s.customerName??'Walk-in'}</Text></View><View className="items-end gap-1"><Text className="text-[11px] font-bold text-ink">{money(s.totalAmount)}</Text><Badge color={s.status==='VOIDED'?'red':s.paymentStatus==='PAID'?'green':'yellow'}>{s.status==='VOIDED'?'Voided':labels[s.paymentStatus]}</Badge></View><ChevronRight size={16} color={colors.muted}/></Pressable>)}</Screen>}
+const labels = { PAID: 'Paid', UNPAID: 'Credit', PARTIALLY_PAID: 'Partial' } as const
+type Filter = 'ALL' | 'PAID' | 'UNPAID' | 'PARTIALLY_PAID'
+const filters = [{ value: 'ALL', label: 'All' }, { value: 'PAID', label: 'Paid' }, { value: 'UNPAID', label: 'Credit' }, { value: 'PARTIALLY_PAID', label: 'Partial' }] as const
+
+export default function Sales() {
+  const [items, setItems] = useState<Sale[]>([])
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<Filter>('ALL')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const load = useCallback(() => {
+    setLoading(true)
+    mobileApi.sales(`?limit=50&paymentStatus=${filter}&search=${encodeURIComponent(search)}`)
+      .then(x => { setItems(x.items); setError('') })
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [filter, search])
+  useFocusEffect(useCallback(() => { const timer = setTimeout(load, 200); return () => clearTimeout(timer) }, [load]))
+
+  return <Screen title="Sales">
+    <SearchBar value={search} onChangeText={setSearch} placeholder="Search sale number"/>
+    <Segmented className="mb-4 mt-3.5" options={filters} value={filter} onChange={setFilter}/>
+    {loading ? <Loading/> : error ? <Notice message={error}/> : items.length === 0
+      ? <EmptyState icon={ReceiptText} title="No sales found." action={<PrimaryButton onPress={() => router.push('/create-sale')}>New sale</PrimaryButton>}/>
+      : <ListGroup>{items.map(s => <ListRow key={s.id} chevron={false} onPress={() => router.push({ pathname: '/sale/[id]', params: { id: s.id } })}
+        leading={<IconTile icon={ReceiptText} tone={s.status === 'VOIDED' ? 'danger' : 'brand'}/>}
+        title={s.saleNumber}
+        subtitle={`${new Date(s.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · ${s.customerName ?? 'Walk-in'}`}
+        trailing={<View className="items-end gap-1.5">
+          <Text className={`text-[15px] font-bold ${s.status === 'VOIDED' ? 'text-muted line-through' : 'text-ink'}`}>{money(s.totalAmount)}</Text>
+          <Badge color={s.status === 'VOIDED' ? 'red' : s.paymentStatus === 'PAID' ? 'green' : 'yellow'}>{s.status === 'VOIDED' ? 'Voided' : labels[s.paymentStatus]}</Badge>
+        </View>}/>)}</ListGroup>}
+  </Screen>
+}

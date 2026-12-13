@@ -1,5 +1,31 @@
-import { TextInput } from '@/providers/language'
-import { Text } from '@/providers/language'
+import { useState, type ReactNode } from 'react'
 import { View, type TextInputProps } from 'react-native'
-export function FormField({label,error,...props}:TextInputProps&{label:string;error?:string}){return <View className="mt-3"><Text className="mb-1.5 text-[10px] font-bold text-ink">{label}</Text><TextInput {...props} placeholderTextColor="#89918B" className="min-h-11 rounded-[9px] border border-[#D6DCD7] px-[11px] text-xs text-ink"/>{error&&<Text className="mt-1 text-[9px] text-danger">{error}</Text>}</View>}
-export function FormError({message}:{message:string}){return message?<Text className="mt-3 rounded-lg bg-[#FBE3E5] p-3 text-[11px] text-danger">{message}</Text>:null}
+import { Notice } from '@/components/ui'
+import { colors } from '@/constants/design'
+import { Text, TextInput } from '@/providers/language'
+
+export function FormField({ label, error, hint, trailing, multiline, onFocus, onBlur, ...props }: TextInputProps & { label: string; error?: string; hint?: string; trailing?: ReactNode }) {
+  const [focused, setFocused] = useState(false)
+  const border = error ? 'border-danger' : focused ? 'border-brand' : 'border-line'
+  return <View className="mt-4">
+    <Text className="mb-2 text-[13px] font-semibold text-ink-soft">{label}</Text>
+    <View className={`flex-row items-center rounded-2xl border-[1.5px] bg-surface ${border}`}>
+      <TextInput {...props} multiline={multiline} placeholderTextColor={colors.placeholder}
+        onFocus={event => { setFocused(true); onFocus?.(event) }}
+        onBlur={event => { setFocused(false); onBlur?.(event) }}
+        className={`flex-1 px-4 text-[15px] text-ink ${multiline ? 'min-h-[96px] py-3.5' : 'h-[52px]'}`}
+        style={multiline ? { textAlignVertical: 'top' } : undefined}/>
+      {trailing}
+    </View>
+    {hint && !error ? <Text className="mt-1.5 text-xs text-muted">{hint}</Text> : null}
+    {error ? <Text className="mt-1.5 text-xs text-danger">{error}</Text> : null}
+  </View>
+}
+
+export function FormError({ message }: { message: string }) {
+  return <Notice message={message} className="mt-4"/>
+}
+
+export function FieldLabel({ children }: { children: string }) {
+  return <Text className="mb-2 mt-4 text-[13px] font-semibold text-ink-soft">{children}</Text>
+}
