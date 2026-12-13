@@ -11,6 +11,7 @@ import { subscriptionRouter } from './modules/subscriptions/subscription.routes.
 import { customerRouter } from './modules/customers/customer.routes.js'
 import { inventoryRouter } from './modules/inventory/inventory.routes.js'
 import { saleRouter } from './modules/sales/sale.routes.js'
+import { expenseRouter } from './modules/expenses/expense.routes.js'
 import { accessTestRouter } from './routes/access-test.route.js'
 import { healthRouter } from './routes/health.route.js'
 
@@ -28,6 +29,7 @@ app.use(express.json({limit:'1mb'}))
 app.use('/api/v1/health',healthRouter)
 app.use('/api/v1/auth', authRouter)
 app.use('/api/v1/admin', shopRouter)
+app.use('/api/v1', expenseRouter)
 app.use('/api/v1', subscriptionRouter)
 app.use('/api/v1', customerRouter)
 app.use('/api/v1', inventoryRouter)

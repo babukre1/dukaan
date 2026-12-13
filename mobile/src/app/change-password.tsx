@@ -1,11 +1,12 @@
-import { TextInput } from '@/providers/language'
-import { Text } from '@/providers/language'
 import { router } from 'expo-router'
+import { KeyRound } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { PrimaryButton, Screen } from '@/components/ui'
+import { FormError, FormField } from '@/components/forms'
+import { Card, IconTile, PrimaryButton, Screen } from '@/components/ui'
 import { mobileApi } from '@/lib/api'
 import { useAuth } from '@/providers/auth'
+import { Text } from '@/providers/language'
 
 export default function ChangePassword() {
   const { logout } = useAuth()
@@ -32,6 +33,16 @@ export default function ChangePassword() {
     }
   }
 
-  return <Screen title="Change password" bottomNav={false}><View className="mb-4 rounded-xl bg-brand-soft p-[15px]"><Text className="text-[15px] font-extrabold text-ink">Create your private password</Text><Text className="mt-1 text-[11px] leading-[17px] text-muted">For security, the temporary password must be changed before using the app.</Text></View>{error ? <Text className="mb-3 rounded-lg bg-[#FBE3E5] p-2.5 text-[11px] text-danger">{error}</Text> : null}<Text className="mb-1.5 text-[11px] font-bold text-ink">Temporary password</Text><TextInput secureTextEntry value={current} onChangeText={setCurrent} className="mb-3.5 h-12 rounded-[10px] border border-line px-3"/><Text className="mb-1.5 text-[11px] font-bold text-ink">New password</Text><TextInput secureTextEntry value={next} onChangeText={setNext} className="mb-3.5 h-12 rounded-[10px] border border-line px-3"/><Text className="-mt-[7px] mb-4 text-[10px] text-muted">At least 8 characters with a letter and a number.</Text><PrimaryButton onPress={save}>{busy ? 'Saving...' : 'Change password'}</PrimaryButton></Screen>
+  return <Screen title="Change password" bottomNav={false} footer={<PrimaryButton loading={busy} onPress={save}>Change password</PrimaryButton>}>
+    <Card className="flex-row items-start gap-3.5">
+      <IconTile icon={KeyRound}/>
+      <View className="flex-1">
+        <Text className="text-[15px] font-extrabold text-ink">Create your private password</Text>
+        <Text className="mt-1 text-[13px] leading-[19px] text-muted">For security, the temporary password must be changed before using the app.</Text>
+      </View>
+    </Card>
+    <FormField label="Temporary password" secureTextEntry value={current} onChangeText={setCurrent}/>
+    <FormField label="New password" secureTextEntry value={next} onChangeText={setNext} hint="At least 8 characters with a letter and a number."/>
+    <FormError message={error}/>
+  </Screen>
 }
-

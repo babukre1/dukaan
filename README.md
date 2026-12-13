@@ -259,4 +259,22 @@ Critical database and concurrency behavior should also be tested against a dedic
 
 Phase 6 provides paid, credit, and partial sales; inventory and debt integration; sale history; text receipts with native device sharing; voids; partial/full returns; and sales summaries. Receipts are intentionally text-based rather than PDF/printer documents. Refunds are owner-confirmed records and are not connected to cash drawers, mobile-money providers, or bank APIs. Debt remains an account-level balance, so ambiguous returns require an explicit debt-reduction/refund decision instead of automatic invoice allocation.
 
-Suppliers, purchase orders, expenses, taxes, barcode scanning, unit conversion, multiple branches/warehouses, complex accounting, and payment-provider integrations remain out of scope. Daily summaries use the date boundaries supplied by the client; a persisted per-shop reporting timezone is a later enhancement.
+Suppliers, purchase orders, taxes, barcode scanning, unit conversion, multiple branches/warehouses, complex accounting, and payment-provider integrations remain out of scope.
+
+## Operating expenses
+
+Open **More → Expenses** or use **Add expense** on Home. Record rent, utilities, wages and other operating costs here. Record merchandise received in Inventory so product purchases are separate from operating expenses.
+
+Apply the checked-in migration before releasing the mobile update. It initializes ten categories for existing shops and seeds new shops transactionally. No new environment variables are required. Archived categories remain attached to their historical expenses.
+
+The authenticated owner API provides:
+
+- `GET|POST /api/v1/expense-categories` and `PATCH|DELETE /api/v1/expense-categories/:id` (DELETE archives).
+- `GET|POST /api/v1/expenses`, `GET|PATCH /api/v1/expenses/:id`, `POST /api/v1/expenses/:id/void`, and `GET /api/v1/expenses/:id/history`.
+- `GET /api/v1/expenses/summary` and `GET /api/v1/expenses/by-category`. Filters include `from`, `to`, `categoryId`, `paymentMethod` and `search`. Lists accept `page`, `limit`, and `status`.
+
+Create with `{"categoryId":"<uuid>","amount":"25.00","description":"Electricity bill","expenseDate":"2026-12-08","paymentMethod":"MOBILE_MONEY"}`. Responses include the saved record and its version in the standard API envelope. Send the current version on edits and voids, and an `Idempotency-Key` header on creates and voids. A void also requires a reason. The database stores before/after snapshots with decimal strings, actor and timestamp in the same transaction.
+
+Expense reports use inclusive business dates in Africa/Mogadishu, a Monday-start week and calendar months. Voids are excluded from spending totals and currencies are reported separately. Net sales use the existing sale-date cohort, with returns applied to the original sale. Debt repayments are separate. Profit stays unavailable because historical sales do not snapshot currency and product costs can be missing.
+
+Run `npm run test:server` with `TEST_DATABASE_URL` pointing to a dedicated, migrated PostgreSQL database to exercise expense persistence, audit history, retries, concurrency and tenant isolation.

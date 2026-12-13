@@ -1,10 +1,45 @@
-import { TextInput } from '@/providers/language'
-import { Text } from '@/providers/language'
 import { router } from 'expo-router'
-import { ChevronRight, Package, Plus, Search } from 'lucide-react-native'
+import { Package } from 'lucide-react-native'
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, View } from 'react-native'
-import { Badge, Screen } from '@/components/ui'
-import { colors, money } from '@/constants/design'
+import { View } from 'react-native'
+import { Badge, Chips, EmptyState, HeaderAction, ListGroup, ListRow, Loading, Notice, PrimaryButton, Screen, SearchBar } from '@/components/ui'
+import { money } from '@/constants/design'
 import { mobileApi, type Product } from '@/lib/api'
-export default function Products(){const[items,setItems]=useState<Product[]>([]);const[search,setSearch]=useState('');const[stock,setStock]=useState<'all'|'low'|'out'>('all');const[loading,setLoading]=useState(true);const[error,setError]=useState('');const load=useCallback(async()=>{setLoading(true);try{setItems((await mobileApi.products(`?limit=100&stock=${stock}&search=${encodeURIComponent(search)}`)).items);setError('')}catch(e){setError(e instanceof Error?e.message:'Unable to load products')}finally{setLoading(false)}},[search,stock]);useEffect(()=>{const t=setTimeout(load,250);return()=>clearTimeout(t)},[load]);return <Screen title="Products" action={<Pressable onPress={()=>router.push('/add-product')} className="h-[34px] flex-row items-center gap-[5px] rounded-[9px] bg-brand px-3"><Plus size={16} color="#FFF"/><Text className="text-[11px] font-bold text-white">Add</Text></Pressable>}><View className="h-[42px] flex-row items-center gap-2 rounded-[10px] bg-[#F3F5F3] px-2.5"><Search size={17} color={colors.muted}/><TextInput value={search} onChangeText={setSearch} placeholder="Search products" placeholderTextColor="#89918B" className="flex-1 text-[11px] text-ink"/></View><View className="my-[11px] flex-row gap-1.5">{(['all','low','out'] as const).map(v=><Pressable key={v} onPress={()=>setStock(v)} className={`rounded-[9px] px-2 py-2 ${stock===v?'bg-brand-lime':'bg-[#F3F4F3]'}`}><Text className={`text-[9px] font-bold ${stock===v?'text-brand':'text-muted'}`}>{v==='all'?'All':v==='low'?'Low stock':'Out of stock'}</Text></Pressable>)}</View>{loading?<ActivityIndicator color={colors.green}/>:error?<Text className="rounded-lg bg-[#FBE3E5] p-3 text-danger">{error}</Text>:items.length===0?<Text className="py-12 text-center text-muted">No products found.</Text>:items.map(p=><Pressable key={p.id} className="min-h-[70px] flex-row items-center gap-2.5 border-b border-line" onPress={()=>router.push({pathname:'/product/[id]',params:{id:p.id}})}><View className="h-11 w-11 items-center justify-center rounded-[10px] bg-[#F0F2EE]"><Package size={21} color={colors.green}/></View><View className="flex-1"><Text className="text-xs font-bold text-ink">{p.name}</Text><Text className="mt-1 text-[9px] text-muted">{p.quantity} {p.unit.toLowerCase()} · {money(p.sellingPrice)}</Text></View>{p.stockStatus!=='IN_STOCK'&&<Badge color={p.stockStatus==='OUT_OF_STOCK'?'red':'yellow'}>{p.stockStatus==='OUT_OF_STOCK'?'Out':'Low'}</Badge>}<ChevronRight size={17} color={colors.muted}/></Pressable>)}</Screen>}
+import { Text } from '@/providers/language'
+
+type Stock = 'all' | 'low' | 'out'
+const filters = [{ value: 'all', label: 'All' }, { value: 'low', label: 'Low stock' }, { value: 'out', label: 'Out of stock' }] as const
+const tile = {
+  IN_STOCK: ['bg-brand-soft', 'text-brand'],
+  LOW_STOCK: ['bg-amber-soft', 'text-amber'],
+  OUT_OF_STOCK: ['bg-danger-soft', 'text-danger'],
+} as const
+
+export default function Products() {
+  const [items, setItems] = useState<Product[]>([])
+  const [search, setSearch] = useState('')
+  const [stock, setStock] = useState<Stock>('all')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const load = useCallback(async () => {
+    setLoading(true)
+    try { setItems((await mobileApi.products(`?limit=100&stock=${stock}&search=${encodeURIComponent(search)}`)).items); setError('') }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to load products') }
+    finally { setLoading(false) }
+  }, [search, stock])
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+
+  return <Screen title="Products" action={<HeaderAction label="Add" onPress={() => router.push('/add-product')}/>}>
+    <SearchBar value={search} onChangeText={setSearch} placeholder="Search products"/>
+    <Chips className="mb-4 mt-3.5" options={filters} value={stock} onChange={setStock}/>
+    {loading ? <Loading/> : error ? <Notice message={error}/> : items.length === 0
+      ? <EmptyState icon={Package} title="No products found." action={<PrimaryButton onPress={() => router.push('/add-product')}>Add product</PrimaryButton>}/>
+      : <ListGroup>{items.map(p => {
+        const [bg, fg] = tile[p.stockStatus as keyof typeof tile] ?? tile.IN_STOCK
+        return <ListRow key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
+          leading={<View className={`h-11 w-11 items-center justify-center rounded-[15px] ${bg}`}><Text className={`text-[15px] font-extrabold ${fg}`}>{p.name.slice(0, 1).toUpperCase()}</Text></View>}
+          title={p.name} subtitle={`${p.quantity} ${p.unit.toLowerCase()} · ${money(p.sellingPrice)}`}
+          trailing={p.stockStatus !== 'IN_STOCK' ? <Badge color={p.stockStatus === 'OUT_OF_STOCK' ? 'red' : 'yellow'}>{p.stockStatus === 'OUT_OF_STOCK' ? 'Out' : 'Low'}</Badge> : undefined}/>
+      })}</ListGroup>}
+  </Screen>
+}

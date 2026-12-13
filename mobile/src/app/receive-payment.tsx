@@ -1,2 +1,37 @@
-import{router,useLocalSearchParams}from'expo-router';import{useEffect,useState}from'react';import{Pressable,Text,View}from'react-native';import{PrimaryButton,Screen}from'@/components/ui';import{FormError,FormField}from'@/components/forms';import{money}from'@/constants/design';import{mobileApi,type Customer}from'@/lib/api'
-export default function ReceivePayment(){const{id}=useLocalSearchParams<{id:string}>();const[c,setC]=useState<Customer>();const[amount,setAmount]=useState('');const[method,setMethod]=useState<'CASH'|'MOBILE_MONEY'|'OTHER'>('CASH');const[reference,setReference]=useState('');const[notes,setNotes]=useState('');const[error,setError]=useState('');const[busy,setBusy]=useState(false);useEffect(()=>{if(id)mobileApi.customer(id).then(setC).catch(e=>setError(e.message))},[id]);async function save(){setBusy(true);try{await mobileApi.receivePayment(id!,{amount,method,reference:reference||undefined,notes:notes||undefined});router.back()}catch(e){setError(e instanceof Error?e.message:'Unable to record payment')}finally{setBusy(false)}}return <Screen title="Receive payment" back bottomNav={false}><Text className="mb-2 rounded-xl bg-brand-soft p-3 text-sm font-bold text-ink">Current debt: {money(c?.outstandingBalance??0)}</Text><FormField label="Payment amount" value={amount} onChangeText={setAmount} keyboardType="decimal-pad"/><Text className="mb-1 mt-3 text-[10px] font-bold">Payment method</Text><View className="flex-row gap-2">{(['CASH','MOBILE_MONEY','OTHER']as const).map(v=><Pressable key={v} onPress={()=>setMethod(v)} className={`rounded-lg px-3 py-2 ${method===v?'bg-brand-lime':'bg-[#F3F4F3]'}`}><Text className="text-[9px] font-bold">{v.replace('_',' ')}</Text></Pressable>)}</View><FormField label="Reference (optional)" value={reference} onChangeText={setReference}/><FormField label="Note (optional)" value={notes} onChangeText={setNotes}/>{amount&&c&&<Text className="my-3 text-xs text-muted">Remaining: {money(Math.max(0,Number(c.outstandingBalance)-Number(amount)))}</Text>}<FormError message={error}/><PrimaryButton onPress={busy||!Number(amount)?undefined:save}>{busy?'Saving...':'Receive payment'}</PrimaryButton></Screen>}
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { FieldLabel, FormError, FormField } from '@/components/forms'
+import { InfoCard, PrimaryButton, Screen, Segmented, SummaryRow } from '@/components/ui'
+import { methodLabels, money } from '@/constants/design'
+import { mobileApi, type Customer } from '@/lib/api'
+
+type Method = 'CASH' | 'MOBILE_MONEY' | 'OTHER'
+const methods = (['CASH', 'MOBILE_MONEY', 'OTHER'] as const).map(value => ({ value, label: methodLabels[value] }))
+
+export default function ReceivePayment() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const [c, setC] = useState<Customer>()
+  const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState<Method>('CASH')
+  const [reference, setReference] = useState('')
+  const [notes, setNotes] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (id) mobileApi.customer(id).then(setC).catch(e => setError(e.message)) }, [id])
+  async function save() {
+    setBusy(true)
+    try { await mobileApi.receivePayment(id!, { amount, method, reference: reference || undefined, notes: notes || undefined }); router.back() }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to record payment') }
+    finally { setBusy(false) }
+  }
+  return <Screen title="Receive payment" back bottomNav={false} footer={<PrimaryButton loading={busy} onPress={Number(amount) ? save : undefined}>Receive payment</PrimaryButton>}>
+    <InfoCard label="Outstanding debt" value={money(c?.outstandingBalance ?? 0)} hint={c?.fullName} tone="danger"/>
+    <FormField label="Payment amount" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" autoFocus/>
+    <FieldLabel>Payment method</FieldLabel>
+    <Segmented options={methods} value={method} onChange={setMethod}/>
+    <FormField label="Reference (optional)" value={reference} onChangeText={setReference}/>
+    <FormField label="Note (optional)" value={notes} onChangeText={setNotes}/>
+    {!!Number(amount) && c && <SummaryRow label="Remaining" value={money(Math.max(0, Number(c.outstandingBalance) - Number(amount)))}/>}
+    <FormError message={error}/>
+  </Screen>
+}
