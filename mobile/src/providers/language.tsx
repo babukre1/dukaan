@@ -4,6 +4,23 @@ import { Alert as NativeAlert, TextInput as NativeTextInput, Text as NativeText,
 
 type Language = 'en' | 'so'
 const words: Record<string, string> = {
+  'Net sales after returns': 'Iibka kadib alaabta la celiyey',
+  'Profit estimate unavailable without verified sales currency and costs': 'Qiyaasta faa’iidada lama heli karo ilaa la xaqiijiyo lacagta iibka iyo kharashka alaabta.',
+  Expenses: 'Kharashaadka', 'Add expense': 'Ku dar kharash', 'Edit expense': 'Wax ka beddel kharashka',
+  'Expense details': 'Faahfaahinta kharashka', 'Expense categories': 'Qaybaha kharashaadka', 'Expense category': 'Qaybta kharashka',
+  'Expense report': 'Warbixinta kharashaadka', 'Expense history': 'Taariikhda kharashaadka', 'Search expenses': 'Raadi kharashaadka',
+  Today: 'Maanta', 'Last 7 days': '7-dii maalmood ee u dambeeyey', 'This month': 'Bishan', 'Custom dates': 'Dooro taariikhaha',
+  'Expenses today': 'Kharashaadka maanta', 'Expenses this month': 'Kharashaadka bishan', 'No expenses this month or week': 'Kharash lama diiwaangelin bishan ama toddobaadkan',
+  'No active expenses in this period': 'Muddadan kharash firfircoon ma jiro', 'No matching expenses': 'Kharash ku habboon lama helin',
+  'Save expense': 'Kaydi kharashka', 'Expense saved': 'Kharashka waa la kaydiyey', 'Void expense': 'Buri kharashka',
+  'This expense will stay in history and be excluded from totals.': 'Kharashkani wuxuu ku sii jiri doonaa taariikhda, wadartana kuma jiri doono.',
+  'Enter a reason for voiding': 'Geli sababta burinta', 'Recorded by': 'Diiwaangeliyey', Reference: 'Tixraac',
+  'Category name': 'Magaca qaybta', 'Add category': 'Ku dar qayb', 'Rename category': 'Beddel magaca qaybta',
+  'Archive category': 'Kaydi qaybta', 'Past expenses will keep this category.': 'Kharashaadkii hore waxay sii haysanayaan qaybtan.',
+  'Enter a category name': 'Geli magaca qaybta', 'Complete the required expense fields': 'Buuxi meelaha khasabka ah',
+  'Enter a positive amount with up to two decimals': 'Geli lacag ka badan eber oo leh ugu badnaan laba jajab',
+  'Expense editing is unavailable': 'Wax ka beddelka kharashka lama heli karo',
+  'Expense date (YYYY-MM-DD)': 'Taariikhda kharashka (YYYY-MM-DD)', 'From (YYYY-MM-DD)': 'Laga bilaabo (YYYY-MM-DD)', 'To (YYYY-MM-DD)': 'Ilaa (YYYY-MM-DD)',
   'Manage debts': 'Maamul deymaha', 'Select a customer to record debt or receive a payment.': 'Dooro macmiil si aad deyn u diiwaangeliso ama lacag-bixin u qabato.',
   'Record debt': 'Diiwaangeli deyn', 'Saving...': 'Waa la kaydinayaa...', 'No customers found.': 'Macaamiil lama helin.', Previous: 'Hore', Next: 'Xiga',
   'Actual counted quantity': 'Tirada la tiriyey', 'Current stock': 'Kaydka hadda', 'Quantity to add': 'Tirada lagu darayo', 'Reason': 'Sababta', 'Reason (optional)': 'Sababta (ikhtiyaari)',
@@ -40,7 +57,7 @@ const words: Record<string, string> = {
   'Minimum stock': 'Kaydka ugu yar', 'Opening stock': 'Kaydka bilowga', 'Receive stock': 'Ku dar kayd', 'Adjust stock': 'Sax kaydka', Quantity: 'Tirada',
   'Stock history': 'Taariikhda kaydka', 'Sale details': 'Faahfaahinta iibka', Receipt: 'Rasiid', 'Share receipt': 'Wadaag rasiidka', 'Return sale': 'Celi iibka',
   'Search customers': 'Raadi macaamiil', 'Search product': 'Raadi alaab', 'Transaction history': 'Taariikhda dhaqdhaqaaqa', 'Outstanding balance': 'Deynta harsan',
-  CASH: 'Caddaan', 'MOBILE MONEY': 'Lacagta moobilka', OTHER: 'Kale', PAID: 'La bixiyey', UNPAID: 'Aan la bixin', PARTIALLY_PAID: 'Qayb la bixiyey',
+  CASH: 'Lacag Kaash', 'MOBILE MONEY': 'Lacagta moobilka', OTHER: 'Kale', PAID: 'La bixiyey', UNPAID: 'Aan la bixin', PARTIALLY_PAID: 'Qayb la bixiyey',
 }
 const Context = createContext({ language: 'en' as Language, setLanguage: (_value: Language) => {}, t: (value: string) => value })
 export function LanguageProvider({ children }: { children: ReactNode }) {

@@ -84,6 +84,33 @@ export type Sale = { id:string;saleNumber:string;customerId?:string;customerName
 export type SalesSummary = { totalSales:string;saleCount:number;paidSales:number;creditSales:number;partialSales:number;returnedSales:number;immediatePayments:string;refundTotal:string;creditSalesValue:string }
 export const mutationKey=()=>`${Date.now()}-${Math.random().toString(36).slice(2)}`
 
+export type ExpenseCategory = { id:string; name:string; code:string|null; isActive:boolean }
+export type ExpenseInput = { categoryId:string; amount:string; description:string; expenseDate:string; paymentMethod:string; reference:string; notes:string }
+export type Expense = ExpenseInput & { id:string; categoryName:string; currencyCode:string; recordedBy:string; version:number; status:'ACTIVE'|'VOIDED'; createdAt:string; voidReason?:string }
+export type ExpenseAudit = { id:string; action:string; performedBy:string; createdAt:string; reason?:string; previousValues?:Partial<Expense>; newValues:Partial<Expense> }
+export type ExpenseSummary = {
+  totals:{currencyCode:string; total:string; count:number}[]
+  periods:{currencyCode:string; today:string; week:string; month:string}[]
+  byCategory:{id:string; name:string; currencyCode:string; total:string}[]
+  recent:Expense[]
+}
+const expenseWrite = (method:string, body?:unknown, key?:string):RequestInit => ({
+  method, body:body === undefined ? null : JSON.stringify(body),
+  ...(key ? {headers:{'Idempotency-Key':key}} : {}),
+})
+export const expenseApi = {
+  categories: () => request<ExpenseCategory[]>('/expense-categories'),
+  saveCategory: (name:string,id?:string) => request<ExpenseCategory>(id ? `/expense-categories/${id}` : '/expense-categories',expenseWrite(id ? 'PATCH' : 'POST',{name})),
+  archiveCategory: (id:string) => request(`/expense-categories/${id}`,expenseWrite('DELETE')),
+  list: (query:string) => request<Pagination<Expense>>(`/expenses?${query}`),
+  summary: (query='') => request<ExpenseSummary>(`/expenses/summary?${query}`),
+  get: (id:string) => request<Expense>(`/expenses/${id}`),
+  history: (id:string) => request<ExpenseAudit[]>(`/expenses/${id}/history`),
+  create: (body:ExpenseInput,key:string) => request<Expense>('/expenses',expenseWrite('POST',body,key)),
+  update: (id:string,body:ExpenseInput,version:number,reason:string) => request<Expense>(`/expenses/${id}`,expenseWrite('PATCH',{...body,version,reason})),
+  void: (id:string,reason:string,version:number,key:string) => request<Expense>(`/expenses/${id}/void`,expenseWrite('POST',{reason,version},key)),
+}
+
 export const mobileApi = {
   setAccessToken(token: string) { accessToken = token },
   login: (phoneNumber: string, password: string) => request<MobileSession>('/auth/login', { method: 'POST', body: JSON.stringify({ phoneNumber, password, clientType: 'MOBILE' }) }),
