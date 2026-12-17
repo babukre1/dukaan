@@ -37,7 +37,14 @@
           "imageWidth": 76
         }
       ],
-      "@sentry/react-native"
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "abubakar-r3i",
+          "project": "dukaanflow-mobile"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

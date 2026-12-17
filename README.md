@@ -269,14 +269,25 @@ Set these variables in the shell: `server/.env` never overrides variables that a
 
 ## Monitoring
 
-Error reporting uses [Sentry](https://sentry.io) and stays off until a DSN is configured:
+Errors are reported to [Sentry](https://sentry.io), organization `abubakar-r3i`, with one project per app. Reporting stays off wherever no DSN is set:
 
-- **API:** set `SENTRY_DSN` on the backend Vercel project. Unhandled errors (HTTP 500) are reported. Request bodies, headers, query strings, SQL parameters and local variables are never collected.
-- **Mobile app:** set `EXPO_PUBLIC_SENTRY_DSN` in the EAS build profile's `env` (or `.env.local` for development). Crashes, render errors and API 5xx responses are reported without the owner's personal data.
+- **API (`dukaanflow-server`):** set `SENTRY_DSN` on the backend Vercel project (and in `server/.env` to report from your machine). Unhandled errors (HTTP 500) are reported. Request bodies, headers, cookies, query strings, SQL parameters and local variables are never collected.
+- **Mobile app (`dukaanflow-mobile`):** the release, preview and production profiles in `eas.json` set `EXPO_PUBLIC_SENTRY_DSN`; for development put it in `mobile/.env.local`. Uncaught errors, screens that crash while rendering (caught by the root `ErrorBoundary` in `src/app/_layout.tsx`), and API 5xx responses are reported without the owner's personal data. Session replays mask all text and images.
 
-EAS builds set `SENTRY_DISABLE_AUTO_UPLOAD=true` so they succeed without a Sentry account. To get readable production stack traces, remove it, add `SENTRY_AUTH_TOKEN` as an EAS secret, and give the `@sentry/react-native` plugin in `app.json` your `organization` and `project`.
+EAS builds set `SENTRY_DISABLE_AUTO_UPLOAD=true` so they succeed without a Sentry token, but production stack traces then show minified code. To upload source maps, create an organization auth token in Sentry, add it as the EAS secret `SENTRY_AUTH_TOKEN`, and remove `SENTRY_DISABLE_AUTO_UPLOAD` from `eas.json`.
 
 Login attempts are throttled in PostgreSQL (`rate_limit_buckets`), so the limit holds across every serverless instance: 10 attempts per IP address and 20 per phone number in 15 minutes.
+
+## Privacy, terms and account deletion
+
+The privacy policy, terms of service and account deletion instructions are static pages in `admin/public`, published with the admin portal at `/privacy`, `/terms` and `/account-deletion`. Use these addresses in the App Store and Google Play listings. Have them reviewed before launch, and update the date at the top of a page whenever it changes.
+
+Owners ask for deletion in the app (**Settings → Delete account**, confirmed with their password) or by email. Requests appear on the admin **Dashboard**. **Erase shop data** permanently deletes the shop and every record in it, replaces the owner's name and phone number, disables their login and keeps a minimal record of the request. The privacy policy promises this within 30 days of the request.
+
+- Owner: `GET|POST|DELETE /api/v1/shop/deletion-request` (POST body `{"password":"...","reason":"..."}`).
+- Admin: `GET /api/v1/admin/deletion-requests?status=PENDING` and `POST /api/v1/admin/deletion-requests/:id/complete`.
+
+`account-deletion.database.test.ts` fills a shop with every kind of record and fails if any table with a `shopId` column is left with rows after erasure, so a new shop-owned table must be added to the erase list in `account-deletion.service.ts`.
 
 ## Phase 6 and known limitations
 

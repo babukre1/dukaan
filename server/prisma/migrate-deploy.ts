@@ -9,7 +9,9 @@ if (!connectionString) throw new Error('DIRECT_URL or DATABASE_URL is required')
 
 const migrationsDirectory = path.resolve('prisma/migrations')
 const pool = new pg.Pool({ connectionString, max: 1 })
-const checksum = (sql: string) => createHash('sha256').update(sql).digest('hex')
+// Line endings are normalized so a Windows checkout (CRLF) matches the LF
+// files that were applied in production.
+const checksum = (sql: string) => createHash('sha256').update(sql.replace(/\r\n/g, '\n')).digest('hex')
 
 try {
   const client = await pool.connect()

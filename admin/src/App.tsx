@@ -10,6 +10,7 @@ import "./App.css";
 import "./live.css";
 import {
   api,
+  type ApiDeletionRequest,
   type ApiOwner,
   type ApiPlan,
   type ApiShop,
@@ -45,7 +46,8 @@ type IconName =
   | "cart"
   | "refresh"
   | "logout"
-  | "close";
+  | "close"
+  | "trash";
 
 const paths: Record<IconName, ReactNode> = {
   dashboard: (
@@ -158,6 +160,12 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
+  trash: (
+    <>
+      <path d="M3 6h18M8 6V4h8v2" />
+      <path d="M19 6l-1 14H6L5 6" />
+    </>
+  ),
 };
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -1171,6 +1179,78 @@ function AdminPassword({ done }: { done: () => void }) {
   );
 }
 
+// Owners ask for deletion in the app (Settings > Delete account). Stores
+// require us to act on it; completing a request permanently erases the shop.
+function DeletionRequests() {
+  const [items, setItems] = useState<ApiDeletionRequest[] | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const load = useCallback(() => {
+    api
+      .deletionRequests()
+      .then((result) => setItems(result.items))
+      .catch((reason) => setError(reason.message));
+  }, []);
+  useEffect(load, [load]);
+
+  async function erase(item: ApiDeletionRequest) {
+    const typed = window.prompt(
+      `This permanently erases "${item.shopNameSnapshot}" and all of its records, and disables the owner's login. It cannot be undone.\n\nType the shop name to confirm.`,
+    );
+    if (typed === null) return;
+    if (typed.trim() !== item.shopNameSnapshot.trim()) {
+      window.alert("The shop name did not match. Nothing was deleted.");
+      return;
+    }
+    setBusy(item.id);
+    setError("");
+    try {
+      await api.completeDeletion(item.id);
+      setItems((current) => current?.filter((x) => x.id !== item.id) ?? null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not erase the shop");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  if (items && items.length === 0 && !error) return null;
+  return (
+    <Panel
+      title="Account deletion requests"
+      subtitle="Erase each shop within 30 days of its request, as the privacy policy promises."
+    >
+      {error && <ErrorState message={error} />}
+      {!items ? (
+        <Loading />
+      ) : (
+        items.map((item) => (
+          <div className="activity-row" key={item.id}>
+            <span className="danger">
+              <Icon name="trash" size={15} />
+            </span>
+            <strong>
+              {item.shopNameSnapshot}
+              <small style={{ display: "block", fontWeight: 400 }}>
+                {[item.ownerName, item.ownerPhoneNumber].filter(Boolean).join(" · ")}
+                {item.reason ? ` · "${item.reason}"` : ""}
+              </small>
+            </strong>
+            <small>Requested {new Date(item.createdAt).toLocaleDateString()}</small>
+            <button
+              className="button danger"
+              disabled={busy === item.id}
+              onClick={() => erase(item)}
+            >
+              {busy === item.id ? "Erasing..." : "Erase shop data"}
+            </button>
+          </div>
+        ))
+      )}
+    </Panel>
+  );
+}
+
 function LiveDashboard() {
   const [data, setData] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState("");
@@ -1218,6 +1298,7 @@ function LiveDashboard() {
             />
           </section>
         )}
+        <DeletionRequests />
         <Panel
           title="Foundation ready"
           subtitle="Revenue is intentionally omitted until real subscription payments are recorded."

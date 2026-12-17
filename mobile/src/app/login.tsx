@@ -7,6 +7,7 @@ import { withUniwind } from 'uniwind'
 import { FormError, FormField } from '@/components/forms'
 import { PrimaryButton } from '@/components/ui'
 import { colors, shadow } from '@/constants/design'
+import { openLegalPage } from '@/constants/legal'
 import { useAuth } from '@/providers/auth'
 import { Text } from '@/providers/language'
 
@@ -56,6 +57,10 @@ export default function Login() {
               </Pressable>}/>
             <FormError message={error}/>
             <PrimaryButton className="mt-6" loading={busy} onPress={submit}>Log in</PrimaryButton>
+          </View>
+          <View className="mt-6 flex-row justify-center gap-5">
+            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => void openLegalPage('privacy')}><Text className="text-[13px] font-semibold text-muted">Privacy policy</Text></Pressable>
+            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => void openLegalPage('terms')}><Text className="text-[13px] font-semibold text-muted">Terms of service</Text></Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

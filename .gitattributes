@@ -1,0 +1,3 @@
+# Migration checksums are computed from file contents: keep SQL byte-identical
+# on every platform.
+*.sql text eol=lf

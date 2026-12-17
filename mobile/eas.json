@@ -10,7 +10,8 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://dukaanapi.abubakr.so/api/v1",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://1603f0eb105938f272db71d21f325b52@o4512616034729984.ingest.de.sentry.io/4512616347074640"
       },
       "android": {
         "buildType": "apk"
@@ -26,13 +27,15 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://1603f0eb105938f272db71d21f325b52@o4512616034729984.ingest.de.sentry.io/4512616347074640"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://1603f0eb105938f272db71d21f325b52@o4512616034729984.ingest.de.sentry.io/4512616347074640"
       }
     }
   },

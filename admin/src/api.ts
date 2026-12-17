@@ -92,6 +92,15 @@ export const api = {
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
   dashboard: () => request<Record<string, number>>("/admin/dashboard"),
+  deletionRequests: () =>
+    request<{ items: ApiDeletionRequest[]; pagination: { total: number } }>(
+      "/admin/deletion-requests?status=PENDING&limit=100",
+    ),
+  completeDeletion: (id: string) =>
+    request(`/admin/deletion-requests/${id}/complete`, {
+      method: "POST",
+      body: "{}",
+    }),
   shops: (search = "") =>
     request<{ items: ApiShop[]; pagination: { total: number } }>(
       `/admin/shops?limit=50&search=${encodeURIComponent(search)}`,
@@ -135,6 +144,16 @@ export const api = {
     }),
 };
 
+export type ApiDeletionRequest = {
+  id: string;
+  shopId: string | null;
+  shopNameSnapshot: string;
+  reason: string | null;
+  status: "PENDING" | "COMPLETED" | "CANCELLED";
+  createdAt: string;
+  ownerName: string | null;
+  ownerPhoneNumber: string | null;
+};
 export type Session = {
   accessToken: string;
   user: { fullName: string; platformRole: string; mustChangePassword: boolean };

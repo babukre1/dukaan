@@ -13,6 +13,7 @@ import { customerRouter } from './modules/customers/customer.routes.js'
 import { inventoryRouter } from './modules/inventory/inventory.routes.js'
 import { saleRouter } from './modules/sales/sale.routes.js'
 import { expenseRouter } from './modules/expenses/expense.routes.js'
+import { adminDeletionRouter, ownerDeletionRouter } from './modules/account-deletion/account-deletion.routes.js'
 import { accessTestRouter } from './routes/access-test.route.js'
 import { healthRouter } from './routes/health.route.js'
 
@@ -25,11 +26,14 @@ app.disable('x-powered-by')
 app.set('trust proxy', 1)
 app.use(createHelmet())
 app.use(cors({ origin: (origin, callback) => !origin || corsOrigins.includes(origin) ? callback(null, true) : callback(new Error('Origin is not allowed')), credentials: true }))
-app.use(pinoHttp())
+// Never write tokens or cookies to logs (Vercel's or Sentry's).
+app.use(pinoHttp({ redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'] }))
 app.use(express.json({limit:'1mb'}))
 app.use('/api/v1/health',healthRouter)
 app.use('/api/v1/auth', authRouter)
 app.use('/api/v1/admin', shopRouter)
+app.use('/api/v1/admin', adminDeletionRouter)
+app.use('/api/v1', ownerDeletionRouter)
 app.use('/api/v1', expenseRouter)
 app.use('/api/v1', subscriptionRouter)
 app.use('/api/v1', customerRouter)

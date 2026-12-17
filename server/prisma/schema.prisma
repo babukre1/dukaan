@@ -301,6 +301,22 @@ model SubscriptionEvent {
   @@map("subscription_events")
 }
 
+/// An owner's request to erase their shop and its data. Kept after erasure as the record that it happened.
+model AccountDeletionRequest {
+  id                String    @id @default(uuid()) @db.Uuid
+  shopId            String?   @db.Uuid
+  shopNameSnapshot  String    @db.VarChar(160)
+  requestedByUserId String?   @db.Uuid
+  reason            String?   @db.VarChar(500)
+  status            String    @default("PENDING") @db.VarChar(20)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  resolvedAt        DateTime? @db.Timestamptz(3)
+  resolvedByUserId  String?   @db.Uuid
+
+  @@index([status, createdAt(sort: Desc)], map: "account_deletion_requests_status_created")
+  @@map("account_deletion_requests")
+}
+
 /// Fixed-window counters for request throttling (login attempts), shared by all API instances.
 model RateLimitBucket {
   key     String   @id @db.VarChar(200)

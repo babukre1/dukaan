@@ -1,9 +1,10 @@
 import { router } from 'expo-router'
-import { CalendarDays, KeyRound, LogOut } from 'lucide-react-native'
+import { CalendarDays, FileText, KeyRound, LogOut, ShieldCheck, Trash2 } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { FieldLabel } from '@/components/forms'
 import { Avatar, Badge, Card, IconTile, ListGroup, ListRow, Screen, Segmented } from '@/components/ui'
+import { openLegalPage } from '@/constants/legal'
 import { mobileApi, type Subscription } from '@/lib/api'
 import { useAuth } from '@/providers/auth'
 import { Text, useLanguage } from '@/providers/language'
@@ -44,7 +45,12 @@ export default function Settings() {
       <ListRow leading={<IconTile icon={KeyRound} tone="neutral" size={40}/>} title="Change password" onPress={() => router.push('/change-password')}/>
     </ListGroup>
     <ListGroup className="mt-3">
+      <ListRow leading={<IconTile icon={ShieldCheck} tone="neutral" size={40}/>} title="Privacy policy" onPress={() => void openLegalPage('privacy')}/>
+      <ListRow leading={<IconTile icon={FileText} tone="neutral" size={40}/>} title="Terms of service" onPress={() => void openLegalPage('terms')}/>
+    </ListGroup>
+    <ListGroup className="mt-3">
       <ListRow leading={<IconTile icon={LogOut} tone="danger" size={40}/>} title="Log out" danger chevron={false} onPress={signOut}/>
+      <ListRow leading={<IconTile icon={Trash2} tone="danger" size={40}/>} title="Delete account" danger onPress={() => router.push('/delete-account')}/>
     </ListGroup>
   </Screen>
 }

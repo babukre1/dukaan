@@ -1,3 +1,5 @@
+// Load server/.env before reading SENTRY_DSN: this module runs before env.ts.
+import 'dotenv/config'
 import * as Sentry from '@sentry/node'
 
 // Error reporting. Inactive until SENTRY_DSN is set (see README → Monitoring).
@@ -9,6 +11,18 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development',
+    // Vercel sets the deployed commit, so each issue links to the release that caused it.
+    ...(process.env.VERCEL_GIT_COMMIT_SHA ? { release: process.env.VERCEL_GIT_COMMIT_SHA } : {}),
+    // Every trace locally; 10% of requests in production.
+    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+    integrations: [
+      // Warnings and errors written through pino become searchable Sentry logs.
+      // Request headers are redacted in app.ts before pino serializes them.
+      Sentry.pinoIntegration({ log: { levels: ['warn', 'error', 'fatal'] } }),
+      // errorHandler reports unhandled errors itself and flushes before replying,
+      // which serverless needs; skip Express's own capture to avoid duplicates.
+      Sentry.expressIntegration({ shouldHandleError: () => false }),
+    ],
     // Request bodies, headers, query strings, SQL parameters and local variables
     // may hold passwords, tokens or customer data: collect none of them.
     dataCollection: {

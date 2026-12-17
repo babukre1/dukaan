@@ -105,6 +105,7 @@ export type SaleItem = { id:string;productId:string;productNameSnapshot:string;u
 export type SaleReturn = { id:string;returnNumber:number;totalAmount:string;debtReductionAmount:string;refundAmount:string;refundMethod?:string;reason?:string;createdAt:string;items:{saleItemId:string;quantity:string;lineRefundAmount:string;restock:boolean}[] }
 export type Sale = { id:string;saleNumber:string;customerId?:string;customerName?:string;customerPhone?:string;shopName?:string;shopPhoneNumber?:string;currencyCode?:string;subtotal:string;discountAmount:string;totalAmount:string;paidAmount:string;initialUnpaidAmount:string;paymentStatus:'PAID'|'PARTIALLY_PAID'|'UNPAID';paymentMethod?:string;status:'COMPLETED'|'PARTIALLY_RETURNED'|'RETURNED'|'VOIDED';notes?:string;createdAt:string;items:SaleItem[];returns:SaleReturn[] }
 export type SalesSummary = { totalSales:string;saleCount:number;paidSales:number;creditSales:number;partialSales:number;returnedSales:number;immediatePayments:string;refundTotal:string;creditSalesValue:string }
+export type DeletionRequest = { id:string; status:'PENDING'|'COMPLETED'|'CANCELLED'; reason:string|null; createdAt:string } | null
 export const mutationKey=()=>`${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 export type ExpenseCategory = { id:string; name:string; code:string|null; isActive:boolean }
@@ -169,4 +170,7 @@ export const mobileApi = {
   voidSale: (id:string,body:Record<string,unknown>,key:string) => request<Sale>(`/sales/${id}/void`,{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(body)}),
   returnSale: (id:string,body:Record<string,unknown>,key:string) => request<Sale>(`/sales/${id}/returns`,{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(body)}),
   salesSummary: (query='') => request<SalesSummary>(`/sales/summary${query}`),
+  deletionRequest: () => request<DeletionRequest>('/shop/deletion-request'),
+  requestDeletion: (password:string, reason:string) => request<DeletionRequest>('/shop/deletion-request',{method:'POST',body:JSON.stringify({password,reason:reason.trim()||undefined})}),
+  cancelDeletion: () => request<DeletionRequest>('/shop/deletion-request',{method:'DELETE'}),
 }
