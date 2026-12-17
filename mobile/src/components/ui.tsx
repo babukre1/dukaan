@@ -260,6 +260,14 @@ export function Notice({ message, tone = 'danger', className = '' }: { message?:
   </View>
 }
 
+export function LoadMore({ hasMore, loading, error, onPress }: { hasMore: boolean; loading: boolean; error?: string; onPress: () => void }) {
+  if (!hasMore) return null
+  return <View className="mt-3 gap-3">
+    <Notice message={error}/>
+    <PrimaryButton variant="secondary" loading={loading} onPress={onPress}>Load more</PrimaryButton>
+  </View>
+}
+
 export function EmptyState({ icon: Icon, title, message, action }: { icon: IconComponent; title: string; message?: string; action?: ReactNode }) {
   return <View className="items-center px-6 py-12">
     <View className="h-16 w-16 items-center justify-center rounded-3xl bg-surface" style={shadow.card}><Icon size={28} color={colors.muted}/></View>

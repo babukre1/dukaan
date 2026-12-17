@@ -1,29 +1,21 @@
 import { router } from 'expo-router'
 import { Users } from 'lucide-react-native'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { View } from 'react-native'
-import { Avatar, Badge, EmptyState, HeaderAction, ListGroup, ListRow, Loading, Notice, PrimaryButton, Screen, SearchBar, Segmented } from '@/components/ui'
+import { Avatar, Badge, EmptyState, HeaderAction, ListGroup, ListRow, Loading, LoadMore, Notice, PrimaryButton, Screen, SearchBar, Segmented } from '@/components/ui'
 import { money } from '@/constants/design'
-import { mobileApi, type Customer } from '@/lib/api'
+import { mobileApi } from '@/lib/api'
+import { PAGE_SIZE, usePagedList } from '@/lib/use-paged-list'
 import { Text } from '@/providers/language'
 
 type Filter = 'all' | 'debt' | 'cleared'
 const filters = [{ value: 'all', label: 'All' }, { value: 'debt', label: 'Has debt' }, { value: 'cleared', label: 'Cleared' }] as const
 
 export default function CustomersScreen() {
-  const [items, setItems] = useState<Customer[]>([])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try { setItems((await mobileApi.customers(`?limit=100&balance=${filter}&search=${encodeURIComponent(search)}`)).items) }
-    catch (e) { setError(e instanceof Error ? e.message : 'Unable to load customers') }
-    finally { setLoading(false) }
-  }, [filter, search])
-  useEffect(() => { const timer = setTimeout(load, 250); return () => clearTimeout(timer) }, [load])
+  const fetchPage = useCallback((page: number) => mobileApi.customers(`?page=${page}&limit=${PAGE_SIZE}&balance=${filter}&search=${encodeURIComponent(search)}`), [filter, search])
+  const { items, loading, error, hasMore, loadingMore, moreError, loadMore } = usePagedList(fetchPage, 'Unable to load customers')
 
   return <Screen title="Customers" action={<HeaderAction label="Add" onPress={() => router.push('/add-customer')}/>}>
     <SearchBar value={search} onChangeText={setSearch} placeholder="Search by name or phone"/>
@@ -38,5 +30,6 @@ export default function CustomersScreen() {
             ? <View className="items-end"><Text className="text-[15px] font-bold text-danger">{money(c.outstandingBalance)}</Text><Text className="mt-0.5 text-xs text-muted">Outstanding debt</Text></View>
             : <Badge color="gray">Cleared</Badge>}/>
       })}</ListGroup>}
+    {!loading && !error ? <LoadMore hasMore={hasMore} loading={loadingMore} error={moreError} onPress={loadMore}/> : null}
   </Screen>
 }

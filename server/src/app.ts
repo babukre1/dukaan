@@ -1,3 +1,4 @@
+import './config/monitoring.js'
 import cors from 'cors'
 import express from 'express'
 import type { RequestHandler } from 'express'

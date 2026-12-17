@@ -18,6 +18,7 @@ export default function CreateSale() {
   const Alert = useTranslatedAlert()
   const [products, setProducts] = useState<Product[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [customerSearch, setCustomerSearch] = useState('')
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState<CartLine[]>([])
   const [customer, setCustomer] = useState<Customer>()
@@ -33,7 +34,17 @@ export default function CreateSale() {
     const timer = setTimeout(() => mobileApi.products(`?limit=30&active=true&search=${encodeURIComponent(search)}`).then(x => setProducts(x.items)).catch(e => setError(e.message)), 200)
     return () => clearTimeout(timer)
   }, [search])
-  useEffect(() => { mobileApi.customers('?limit=100').then(x => setCustomers(x.items)).catch(() => undefined) }, [])
+  const needsCustomer = mode !== 'PAID'
+  useEffect(() => {
+    if (!needsCustomer) return
+    // Search on the server so every customer can be found, not just the first page.
+    let current = true
+    const timer = setTimeout(() => mobileApi.customers(`?limit=20&search=${encodeURIComponent(customerSearch)}`)
+      .then(x => { if (current) setCustomers(x.items) }).catch(() => undefined), 250)
+    return () => { current = false; clearTimeout(timer) }
+  }, [customerSearch, needsCustomer])
+  // Keep the chosen customer visible even when a new search no longer matches them.
+  const customerOptions = customer && !customers.some(c => c.id === customer.id) ? [customer, ...customers] : customers
 
   const subtotal = useMemo(() => cart.reduce((sum, line) => sum + Number(line.product.sellingPrice) * (Number(line.quantity) || 0), 0), [cart])
   const total = Math.max(0, subtotal - (Number(discount) || 0))
@@ -100,7 +111,8 @@ export default function CreateSale() {
 
     {mode !== 'PAID' && <>
       <FieldLabel>Customer</FieldLabel>
-      <View className="flex-row flex-wrap justify-between gap-y-2.5">{customers.slice(0, 20).map(c => {
+      <SearchBar value={customerSearch} onChangeText={setCustomerSearch} placeholder="Search by name or phone"/>
+      <View className="mt-3 flex-row flex-wrap justify-between gap-y-2.5">{customerOptions.map(c => {
         const selected = customer?.id === c.id
         return <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { invalidate(); setCustomer(c) }}
           className={`w-[48.5%] rounded-[18px] border-[1.5px] p-3 ${selected ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
@@ -108,6 +120,7 @@ export default function CreateSale() {
           <Text className="mt-1 text-xs text-muted">Debt {money(c.outstandingBalance)}</Text>
         </Pressable>
       })}</View>
+      {customerOptions.length === 0 ? <Text className="mt-1 text-[13px] text-muted">No customers found.</Text> : null}
     </>}
 
     <FormField label="Notes (optional)" value={notes} onChangeText={v => { invalidate(); setNotes(v) }} multiline/>

@@ -1,10 +1,11 @@
 import { router } from 'expo-router'
 import { Package } from 'lucide-react-native'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { View } from 'react-native'
-import { Badge, Chips, EmptyState, HeaderAction, ListGroup, ListRow, Loading, Notice, PrimaryButton, Screen, SearchBar } from '@/components/ui'
+import { Badge, Chips, EmptyState, HeaderAction, ListGroup, ListRow, Loading, LoadMore, Notice, PrimaryButton, Screen, SearchBar } from '@/components/ui'
 import { money } from '@/constants/design'
-import { mobileApi, type Product } from '@/lib/api'
+import { mobileApi } from '@/lib/api'
+import { PAGE_SIZE, usePagedList } from '@/lib/use-paged-list'
 import { Text } from '@/providers/language'
 
 type Stock = 'all' | 'low' | 'out'
@@ -16,18 +17,10 @@ const tile = {
 } as const
 
 export default function Products() {
-  const [items, setItems] = useState<Product[]>([])
   const [search, setSearch] = useState('')
   const [stock, setStock] = useState<Stock>('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const load = useCallback(async () => {
-    setLoading(true)
-    try { setItems((await mobileApi.products(`?limit=100&stock=${stock}&search=${encodeURIComponent(search)}`)).items); setError('') }
-    catch (e) { setError(e instanceof Error ? e.message : 'Unable to load products') }
-    finally { setLoading(false) }
-  }, [search, stock])
-  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+  const fetchPage = useCallback((page: number) => mobileApi.products(`?page=${page}&limit=${PAGE_SIZE}&stock=${stock}&search=${encodeURIComponent(search)}`), [search, stock])
+  const { items, loading, error, hasMore, loadingMore, moreError, loadMore } = usePagedList(fetchPage, 'Unable to load products')
 
   return <Screen title="Products" action={<HeaderAction label="Add" onPress={() => router.push('/add-product')}/>}>
     <SearchBar value={search} onChangeText={setSearch} placeholder="Search products"/>
@@ -41,5 +34,6 @@ export default function Products() {
           title={p.name} subtitle={`${p.quantity} ${p.unit.toLowerCase()} · ${money(p.sellingPrice)}`}
           trailing={p.stockStatus !== 'IN_STOCK' ? <Badge color={p.stockStatus === 'OUT_OF_STOCK' ? 'red' : 'yellow'}>{p.stockStatus === 'OUT_OF_STOCK' ? 'Out' : 'Low'}</Badge> : undefined}/>
       })}</ListGroup>}
+    {!loading && !error ? <LoadMore hasMore={hasMore} loading={loadingMore} error={moreError} onPress={loadMore}/> : null}
   </Screen>
 }

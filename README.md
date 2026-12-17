@@ -253,7 +253,30 @@ npm run lint
 npm run test:server
 ```
 
-Critical database and concurrency behavior should also be tested against a dedicated PostgreSQL test database in CI. Unit tests cover phone normalization and UTC calendar/status behavior.
+Database tests (sales, expenses, concurrency, tenant isolation and rate limits) run when `TEST_DATABASE_URL` points to a dedicated, migrated PostgreSQL database; without it they are skipped. GitHub Actions (`.github/workflows/ci.yml`) starts a PostgreSQL service, applies migrations and runs build, typecheck, lint and every test on each pull request and push to `main`.
+
+To run the database tests locally against a throwaway database (never the production URL):
+
+```powershell
+$env:DATABASE_URL = "postgresql://dukaanflow:dukaanflow_dev@localhost:5432/dukaanflow_test"
+$env:DIRECT_URL = $env:DATABASE_URL
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
+npm run db:migrate:deploy --workspace=server
+npm run test:server
+```
+
+Set these variables in the shell: `server/.env` never overrides variables that are already set, so this keeps the tests away from the database configured there.
+
+## Monitoring
+
+Error reporting uses [Sentry](https://sentry.io) and stays off until a DSN is configured:
+
+- **API:** set `SENTRY_DSN` on the backend Vercel project. Unhandled errors (HTTP 500) are reported. Request bodies, headers, query strings, SQL parameters and local variables are never collected.
+- **Mobile app:** set `EXPO_PUBLIC_SENTRY_DSN` in the EAS build profile's `env` (or `.env.local` for development). Crashes, render errors and API 5xx responses are reported without the owner's personal data.
+
+EAS builds set `SENTRY_DISABLE_AUTO_UPLOAD=true` so they succeed without a Sentry account. To get readable production stack traces, remove it, add `SENTRY_AUTH_TOKEN` as an EAS secret, and give the `@sentry/react-native` plugin in `app.json` your `organization` and `project`.
+
+Login attempts are throttled in PostgreSQL (`rate_limit_buckets`), so the limit holds across every serverless instance: 10 attempts per IP address and 20 per phone number in 15 minutes.
 
 ## Phase 6 and known limitations
 

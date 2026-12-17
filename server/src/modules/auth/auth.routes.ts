@@ -7,6 +7,7 @@ import { validate } from '../../middleware/validate.js'
 import { asyncHandler } from '../../shared/async-handler.js'
 import { AppError } from '../../shared/app-error.js'
 import { strongPasswordSchema } from '../../shared/password-policy.js'
+import { normalizePhoneNumber } from '../../shared/phone.js'
 import { success } from '../../shared/response.js'
 import { changePassword, getCurrentUser, login, logout, rotateRefreshToken } from './auth.service.js'
 
@@ -23,7 +24,15 @@ function setRefreshCookie(response: import('express').Response, token: string) {
   response.cookie(cookieName, token, { httpOnly: true, sameSite: 'strict', secure: env.COOKIE_SECURE, path: '/api/v1/auth', maxAge: env.REFRESH_TOKEN_DAYS * 86_400_000 })
 }
 
-router.post('/login', rateLimit({ windowMs: 15 * 60_000, max: 10 }), validate(loginSchema), asyncHandler(async (request, response) => {
+// Per-IP stops one client guessing across many accounts; per-phone stops a
+// botnet guessing one account's password from many addresses.
+const loginByIp = rateLimit({ name: 'login-ip', windowMs: 15 * 60_000, max: 10 })
+const loginByPhone = rateLimit({
+  name: 'login-phone', windowMs: 15 * 60_000, max: 20,
+  key: (request) => { try { return normalizePhoneNumber(String(request.body.phoneNumber)) } catch { return undefined } },
+})
+
+router.post('/login', loginByIp, validate(loginSchema), loginByPhone, asyncHandler(async (request, response) => {
   const body = request.body as z.infer<typeof loginSchema>
   const session = await login(body, { userAgent: request.get('user-agent'), ipAddress: request.ip })
   setRefreshCookie(response, session.refreshToken)

@@ -301,6 +301,16 @@ model SubscriptionEvent {
   @@map("subscription_events")
 }
 
+/// Fixed-window counters for request throttling (login attempts), shared by all API instances.
+model RateLimitBucket {
+  key     String   @id @db.VarChar(200)
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limit_buckets")
+}
+
 model RefreshSession {
   id         String    @id @default(uuid()) @db.Uuid
   userId     String    @db.Uuid

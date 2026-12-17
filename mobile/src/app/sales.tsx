@@ -1,10 +1,11 @@
-import { router, useFocusEffect } from 'expo-router'
+import { router } from 'expo-router'
 import { ReceiptText } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
-import { Badge, EmptyState, IconTile, ListGroup, ListRow, Loading, Notice, PrimaryButton, Screen, SearchBar, Segmented } from '@/components/ui'
+import { Badge, EmptyState, IconTile, ListGroup, ListRow, Loading, LoadMore, Notice, PrimaryButton, Screen, SearchBar, Segmented } from '@/components/ui'
 import { money } from '@/constants/design'
-import { mobileApi, type Sale } from '@/lib/api'
+import { mobileApi } from '@/lib/api'
+import { PAGE_SIZE, usePagedList } from '@/lib/use-paged-list'
 import { Text } from '@/providers/language'
 
 const labels = { PAID: 'Paid', UNPAID: 'Credit', PARTIALLY_PAID: 'Partial' } as const
@@ -12,19 +13,10 @@ type Filter = 'ALL' | 'PAID' | 'UNPAID' | 'PARTIALLY_PAID'
 const filters = [{ value: 'ALL', label: 'All' }, { value: 'PAID', label: 'Paid' }, { value: 'UNPAID', label: 'Credit' }, { value: 'PARTIALLY_PAID', label: 'Partial' }] as const
 
 export default function Sales() {
-  const [items, setItems] = useState<Sale[]>([])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('ALL')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const load = useCallback(() => {
-    setLoading(true)
-    mobileApi.sales(`?limit=50&paymentStatus=${filter}&search=${encodeURIComponent(search)}`)
-      .then(x => { setItems(x.items); setError('') })
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [filter, search])
-  useFocusEffect(useCallback(() => { const timer = setTimeout(load, 200); return () => clearTimeout(timer) }, [load]))
+  const fetchPage = useCallback((page: number) => mobileApi.sales(`?page=${page}&limit=${PAGE_SIZE}&paymentStatus=${filter}&search=${encodeURIComponent(search)}`), [filter, search])
+  const { items, loading, error, hasMore, loadingMore, moreError, loadMore } = usePagedList(fetchPage, 'Unable to load sales')
 
   return <Screen title="Sales">
     <SearchBar value={search} onChangeText={setSearch} placeholder="Search sale number"/>
@@ -39,5 +31,6 @@ export default function Sales() {
           <Text className={`text-[15px] font-bold ${s.status === 'VOIDED' ? 'text-muted line-through' : 'text-ink'}`}>{money(s.totalAmount)}</Text>
           <Badge color={s.status === 'VOIDED' ? 'red' : s.paymentStatus === 'PAID' ? 'green' : 'yellow'}>{s.status === 'VOIDED' ? 'Voided' : labels[s.paymentStatus]}</Badge>
         </View>}/>)}</ListGroup>}
+    {!loading && !error ? <LoadMore hasMore={hasMore} loading={loadingMore} error={moreError} onPress={loadMore}/> : null}
   </Screen>
 }

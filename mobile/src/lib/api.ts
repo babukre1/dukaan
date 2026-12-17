@@ -1,3 +1,5 @@
+import { captureError } from '@/lib/monitoring'
+
 // A physical phone resolves `localhost` to the phone itself, not the computer
 // running Metro. Use the deployed API by default in every environment. Local
 // backend development can override this with EXPO_PUBLIC_API_URL in .env.local.
@@ -22,6 +24,9 @@ export class ApiError extends Error {
 }
 
 function reportApiError(error: ApiError) {
+  // Server faults and malformed responses are bugs worth alerting on; 4xx
+  // responses and lost connections are normal app flow.
+  if (error.status >= 500 || error.code === 'INVALID_RESPONSE') captureError(error, { method: error.method, path: error.path, status: error.status, code: error.code })
   // Do not log request headers or bodies: they may contain tokens or passwords.
   console.error('[DukaanFlow API error]', {
     method: error.method,
@@ -33,7 +38,21 @@ function reportApiError(error: ApiError) {
   })
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+// The access token lives for minutes. When it expires mid-session, the auth
+// provider renews it once and the failed request is retried with the new one.
+// Concurrent 401s share one renewal: refresh tokens rotate, and presenting the
+// same refresh token twice would revoke the whole session family.
+let renewSession: (() => Promise<boolean>) | null = null
+// A 401 from these means wrong credentials or a dead refresh token, not an expired access token.
+const sessionEndpoints = new Set(['/auth/login', '/auth/refresh', '/auth/logout'])
+let renewal: Promise<boolean> | null = null
+function renewOnce() {
+  if (!renewSession) return Promise.resolve(false)
+  renewal ??= renewSession().finally(() => { renewal = null })
+  return renewal
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const method = init.method ?? 'GET'
   let response: Response
   try {
@@ -42,6 +61,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const error = new ApiError(cause instanceof Error ? cause.message : 'Unable to reach the server', 'NETWORK_ERROR', 0, method, path)
     reportApiError(error)
     throw error
+  }
+
+  if (response.status === 401 && !retried && accessToken && !sessionEndpoints.has(path) && await renewOnce()) {
+    return request<T>(path, init, true)
   }
 
   const responseText = await response.text()
@@ -113,6 +136,7 @@ export const expenseApi = {
 
 export const mobileApi = {
   setAccessToken(token: string) { accessToken = token },
+  setSessionRenewer(renewer: (() => Promise<boolean>) | null) { renewSession = renewer },
   login: (phoneNumber: string, password: string) => request<MobileSession>('/auth/login', { method: 'POST', body: JSON.stringify({ phoneNumber, password, clientType: 'MOBILE' }) }),
   refresh: (refreshToken: string) => request<MobileSession>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
   logout: (refreshToken: string) => request('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),

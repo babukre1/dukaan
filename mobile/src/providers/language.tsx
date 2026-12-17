@@ -58,6 +58,11 @@ const words: Record<string, string> = {
   'Stock history': 'Taariikhda kaydka', 'Sale details': 'Faahfaahinta iibka', Receipt: 'Rasiid', 'Share receipt': 'Wadaag rasiidka', 'Return sale': 'Celi iibka',
   'Search customers': 'Raadi macaamiil', 'Search product': 'Raadi alaab', 'Transaction history': 'Taariikhda dhaqdhaqaaqa', 'Outstanding balance': 'Deynta harsan',
   CASH: 'Lacag Kaash', 'MOBILE MONEY': 'Lacagta moobilka', OTHER: 'Kale', PAID: 'La bixiyey', UNPAID: 'Aan la bixin', PARTIALLY_PAID: 'Qayb la bixiyey',
+  // Session and lists (Dec 2026)
+  "Can't reach DukaanFlow": "Lama gaari karo DukaanFlow",
+  "Check your internet connection and try again.": "Hubi internetkaaga oo isku day mar kale.",
+  "Try again": "Isku day mar kale",
+  "Load more": "Soo kordhi",
   // Redesign (Dec 2026)
   "Welcome back": "Ku soo dhawoow",
   "sales": "iib",
